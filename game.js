@@ -274,10 +274,12 @@ class Game {
         
         this.mobileControls = { jump: false, breakBlock: false, placeBlock: false };
         this.lastBreakTime = 0;
-        this.breakCooldown = 100;
+        this.breakCooldown = 50;
 
         this.setupEventListeners();
         this.gameLoop();
+        
+        console.log('Game initialized');
     }
 
     setupEventListeners() {
@@ -324,10 +326,16 @@ class Game {
 
         this.player.update(this.keys, this.world, mobileInput);
 
-        if (this.isMouseDown || this.mobileControls.breakBlock) this.handleBreakBlock();
-        if (this.isRightMouseDown || this.mobileControls.placeBlock) this.handlePlaceBlock();
+        if (this.isMouseDown || this.mobileControls.breakBlock) {
+            this.handleBreakBlock();
+        }
+        if (this.isRightMouseDown || this.mobileControls.placeBlock) {
+            this.handlePlaceBlock();
+        }
 
-        if (this.player.mana < this.player.maxMana) this.player.mana += 0.2;
+        if (this.player.mana < this.player.maxMana) {
+            this.player.mana += 0.2;
+        }
     }
 
     handleBreakBlock() {
@@ -337,8 +345,18 @@ class Game {
         const cameraX = this.player.x + PLAYER_WIDTH / 2 - this.canvas.width / 2;
         const cameraY = this.player.y + PLAYER_HEIGHT / 2 - this.canvas.height / 2;
 
-        const worldX = this.mouseX + cameraX;
-        const worldY = this.mouseY + cameraY;
+        // Pour mobile, casser au centre de l'écran
+        let worldX, worldY;
+        
+        if (this.mobileControls.breakBlock) {
+            // Mobile - casser au centre
+            worldX = this.canvas.width / 2 + cameraX;
+            worldY = this.canvas.height / 2 + cameraY;
+        } else {
+            // Desktop - casser à la souris
+            worldX = this.mouseX + cameraX;
+            worldY = this.mouseY + cameraY;
+        }
 
         const tileX = Math.floor(worldX / TILE_SIZE);
         const tileY = Math.floor(worldY / TILE_SIZE);
@@ -353,8 +371,17 @@ class Game {
         const cameraX = this.player.x + PLAYER_WIDTH / 2 - this.canvas.width / 2;
         const cameraY = this.player.y + PLAYER_HEIGHT / 2 - this.canvas.height / 2;
 
-        const worldX = this.mouseX + cameraX;
-        const worldY = this.mouseY + cameraY;
+        let worldX, worldY;
+        
+        if (this.mobileControls.placeBlock) {
+            // Mobile - placer au centre
+            worldX = this.canvas.width / 2 + cameraX;
+            worldY = this.canvas.height / 2 + cameraY;
+        } else {
+            // Desktop - placer à la souris
+            worldX = this.mouseX + cameraX;
+            worldY = this.mouseY + cameraY;
+        }
 
         const tileX = Math.floor(worldX / TILE_SIZE);
         const tileY = Math.floor(worldY / TILE_SIZE);

@@ -2,7 +2,9 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Terraria Clone</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -12,17 +14,17 @@
             <canvas id="gameCanvas" width="1024" height="576"></canvas>
             
             <!-- Joystick Mobile Gauche (Mouvement) -->
-            <div id="left-joystick" class="joystick-container">
+            <div id="left-joystick" class="joystick-container" style="display: none;">
                 <div class="joystick-base">
                     <div class="joystick-stick"></div>
                 </div>
             </div>
             
             <!-- Boutons Mobile Droit -->
-            <div id="right-buttons" class="buttons-container">
-                <button id="btn-jump" class="action-button jump-btn">SAUTER</button>
-                <button id="btn-break" class="action-button break-btn">CASSER</button>
-                <button id="btn-place" class="action-button place-btn">PLACER</button>
+            <div id="right-buttons" class="buttons-container" style="display: none;">
+                <button id="btn-jump" class="action-button jump-btn" type="button">↑<br>SAUTER</button>
+                <button id="btn-break" class="action-button break-btn" type="button">⛏<br>CASSER</button>
+                <button id="btn-place" class="action-button place-btn" type="button">🧱<br>PLACER</button>
             </div>
             
             <!-- Indicateur tactile -->
@@ -61,7 +63,7 @@
             <div id="controls-panel">
                 <h3>Contrôles</h3>
                 <p><strong>ZQSD</strong> - Déplacement</p>
-                <p><strong>Espace</strong> - Sauter</p>
+                <p><strong>Z</strong> - Sauter</p>
                 <p><strong>Souris Gauche</strong> - Casser bloc</p>
                 <p><strong>Souris Droit</strong> - Placer bloc</p>
                 <p><strong>1-9</strong> - Sélectionner objet</p>

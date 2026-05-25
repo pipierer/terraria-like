@@ -47,15 +47,11 @@ body {
     height: 120px;
     background: rgba(0, 0, 0, 0.3);
     border-radius: 50%;
-    display: none;
+    display: flex !important;
     align-items: center;
     justify-content: center;
     touch-action: none;
     z-index: 100;
-}
-
-.joystick-container.active {
-    display: flex;
 }
 
 .joystick-base {
@@ -86,25 +82,21 @@ body {
     position: absolute;
     bottom: 30px;
     right: 30px;
-    display: none;
+    display: flex !important;
     flex-direction: column;
-    gap: 10px;
+    gap: 15px;
     z-index: 100;
 }
 
-.buttons-container.active {
-    display: flex;
-}
-
 .action-button {
-    width: 70px;
-    height: 70px;
+    width: 80px;
+    height: 80px;
     border: 3px solid rgba(255, 255, 255, 0.4);
     border-radius: 50%;
     background: linear-gradient(135deg, rgba(100, 150, 255, 0.7), rgba(50, 100, 200, 0.7));
     color: white;
     font-weight: bold;
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -112,11 +104,12 @@ body {
     text-align: center;
     transition: all 0.1s;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-    padding: 5px;
+    padding: 8px;
     text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
     -webkit-user-select: none;
     user-select: none;
     line-height: 1.2;
+    touch-action: manipulation;
 }
 
 .action-button:active {
@@ -128,6 +121,10 @@ body {
 .jump-btn {
     background: linear-gradient(135deg, rgba(100, 200, 100, 0.7), rgba(50, 150, 50, 0.7));
     border-color: rgba(100, 255, 100, 0.5);
+}
+
+.jump-btn:active {
+    background: linear-gradient(135deg, rgba(150, 255, 150, 0.9), rgba(100, 200, 100, 0.9));
 }
 
 .break-btn {
@@ -146,10 +143,6 @@ body {
 
 .place-btn:active {
     background: linear-gradient(135deg, rgba(255, 220, 150, 0.9), rgba(255, 200, 100, 0.9));
-}
-
-.jump-btn:active {
-    background: linear-gradient(135deg, rgba(150, 255, 150, 0.9), rgba(100, 200, 100, 0.9));
 }
 
 /* ============= INDICATEUR TACTILE ============= */
@@ -333,6 +326,34 @@ body {
 }
 
 /* ============= RESPONSIVE ============= */
+@media (max-width: 1024px) {
+    .joystick-container {
+        display: flex !important;
+        width: 110px;
+        height: 110px;
+        bottom: 25px;
+        left: 25px;
+    }
+
+    .joystick-stick {
+        width: 45px;
+        height: 45px;
+    }
+
+    .action-button {
+        width: 75px;
+        height: 75px;
+        font-size: 12px;
+    }
+
+    .buttons-container {
+        display: flex !important;
+        bottom: 25px;
+        right: 25px;
+        gap: 12px;
+    }
+}
+
 @media (max-width: 768px) {
     #container {
         flex-direction: column;
@@ -344,15 +365,11 @@ body {
     }
 
     #ui-panel {
-        display: none;
-    }
-
-    .joystick-container.active,
-    .buttons-container.active {
-        display: flex;
+        display: none !important;
     }
 
     .joystick-container {
+        display: flex !important;
         width: 100px;
         height: 100px;
         bottom: 20px;
@@ -360,14 +377,16 @@ body {
     }
 
     .action-button {
-        width: 60px;
-        height: 60px;
+        width: 65px;
+        height: 65px;
         font-size: 11px;
     }
 
     .buttons-container {
+        display: flex !important;
         bottom: 20px;
         right: 20px;
+        gap: 10px;
     }
 }
 
@@ -385,8 +404,8 @@ body {
     }
 
     .action-button {
-        width: 50px;
-        height: 50px;
+        width: 55px;
+        height: 55px;
         font-size: 10px;
     }
 
