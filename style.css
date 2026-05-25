@@ -1,0 +1,398 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #1a1a1a;
+    color: #fff;
+    overflow: hidden;
+    -webkit-touch-callout: none;
+}
+
+#container {
+    display: flex;
+    height: 100vh;
+}
+
+#game-container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+#gameCanvas {
+    border: 3px solid #333;
+    background-color: #87CEEB;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* ============= JOYSTICK MOBILE ============= */
+.joystick-container {
+    position: absolute;
+    bottom: 30px;
+    left: 30px;
+    width: 120px;
+    height: 120px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    z-index: 100;
+}
+
+.joystick-container.active {
+    display: flex;
+}
+
+.joystick-base {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.1);
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.joystick-stick {
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.8), rgba(100, 150, 255, 0.6));
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    border-radius: 50%;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    transition: all 0.05s;
+}
+
+/* ============= BOUTONS MOBILES ============= */
+.buttons-container {
+    position: absolute;
+    bottom: 30px;
+    right: 30px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 100;
+}
+
+.buttons-container.active {
+    display: flex;
+}
+
+.action-button {
+    width: 70px;
+    height: 70px;
+    border: 3px solid rgba(255, 255, 255, 0.4);
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(100, 150, 255, 0.7), rgba(50, 100, 200, 0.7));
+    color: white;
+    font-weight: bold;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: all 0.1s;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    padding: 5px;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+    -webkit-user-select: none;
+    user-select: none;
+    line-height: 1.2;
+}
+
+.action-button:active {
+    transform: scale(0.9);
+    background: linear-gradient(135deg, rgba(150, 200, 255, 0.9), rgba(100, 150, 255, 0.9));
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+.jump-btn {
+    background: linear-gradient(135deg, rgba(100, 200, 100, 0.7), rgba(50, 150, 50, 0.7));
+    border-color: rgba(100, 255, 100, 0.5);
+}
+
+.break-btn {
+    background: linear-gradient(135deg, rgba(255, 100, 100, 0.7), rgba(200, 50, 50, 0.7));
+    border-color: rgba(255, 100, 100, 0.5);
+}
+
+.break-btn:active {
+    background: linear-gradient(135deg, rgba(255, 150, 150, 0.9), rgba(255, 100, 100, 0.9));
+}
+
+.place-btn {
+    background: linear-gradient(135deg, rgba(255, 200, 100, 0.7), rgba(200, 150, 50, 0.7));
+    border-color: rgba(255, 200, 100, 0.5);
+}
+
+.place-btn:active {
+    background: linear-gradient(135deg, rgba(255, 220, 150, 0.9), rgba(255, 200, 100, 0.9));
+}
+
+.jump-btn:active {
+    background: linear-gradient(135deg, rgba(150, 255, 150, 0.9), rgba(100, 200, 100, 0.9));
+}
+
+/* ============= INDICATEUR TACTILE ============= */
+.touch-indicator {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    background: radial-gradient(circle, rgba(255, 255, 0, 0.6), transparent);
+    border: 2px solid rgba(255, 255, 0, 0.8);
+    border-radius: 50%;
+    pointer-events: none;
+    display: none;
+    z-index: 50;
+}
+
+.touch-indicator.active {
+    display: block;
+}
+
+/* ============= UI PANEL ============= */
+#ui-panel {
+    width: 300px;
+    background-color: #2a2a2a;
+    border-left: 2px solid #444;
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+@media (max-width: 1200px) {
+    #ui-panel {
+        display: none;
+    }
+}
+
+#inventory-panel {
+    background-color: #333;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+#inventory-panel h3 {
+    margin-bottom: 10px;
+    color: #ffeb3b;
+}
+
+#inventory-slots {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-bottom: 10px;
+}
+
+.inventory-slot {
+    width: 100%;
+    aspect-ratio: 1;
+    background-color: #1a1a1a;
+    border: 2px solid #555;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    border-radius: 3px;
+    transition: all 0.2s;
+    padding: 5px;
+}
+
+.inventory-slot:hover {
+    border-color: #ffeb3b;
+    background-color: #222;
+}
+
+.inventory-slot.selected {
+    border-color: #ffeb3b;
+    background-color: #444;
+    box-shadow: 0 0 10px #ffeb3b;
+}
+
+.inventory-slot.filled {
+    background: linear-gradient(135deg, #666, #999);
+    color: #000;
+    font-weight: bold;
+}
+
+#selected-item-info {
+    font-size: 12px;
+    color: #aaa;
+    padding-top: 10px;
+    border-top: 1px solid #555;
+}
+
+#stats-panel {
+    background-color: #333;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+.stat {
+    margin-bottom: 15px;
+}
+
+.stat label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #ffeb3b;
+}
+
+.health-bar, .mana-bar {
+    width: 100%;
+    height: 20px;
+    background-color: #1a1a1a;
+    border: 2px solid #555;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 5px;
+}
+
+#health-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #00ff00, #ffff00);
+    transition: width 0.2s;
+}
+
+#mana-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #0099ff, #00ffff);
+    transition: width 0.2s;
+}
+
+#health-text, #mana-text {
+    font-size: 12px;
+    color: #aaa;
+}
+
+#coords {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #555;
+    font-size: 12px;
+    color: #aaa;
+}
+
+#controls-panel {
+    background-color: #333;
+    padding: 15px;
+    border-radius: 5px;
+}
+
+#controls-panel h3 {
+    margin-bottom: 10px;
+    color: #ffeb3b;
+}
+
+#controls-panel p {
+    font-size: 12px;
+    margin: 5px 0;
+    color: #ccc;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #333;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #666;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #888;
+}
+
+/* ============= RESPONSIVE ============= */
+@media (max-width: 768px) {
+    #container {
+        flex-direction: column;
+    }
+
+    #game-container {
+        flex: 1;
+        width: 100%;
+    }
+
+    #ui-panel {
+        display: none;
+    }
+
+    .joystick-container.active,
+    .buttons-container.active {
+        display: flex;
+    }
+
+    .joystick-container {
+        width: 100px;
+        height: 100px;
+        bottom: 20px;
+        left: 20px;
+    }
+
+    .action-button {
+        width: 60px;
+        height: 60px;
+        font-size: 11px;
+    }
+
+    .buttons-container {
+        bottom: 20px;
+        right: 20px;
+    }
+}
+
+@media (max-width: 480px) {
+    .joystick-container {
+        width: 80px;
+        height: 80px;
+        bottom: 15px;
+        left: 15px;
+    }
+
+    .joystick-stick {
+        width: 35px;
+        height: 35px;
+    }
+
+    .action-button {
+        width: 50px;
+        height: 50px;
+        font-size: 10px;
+    }
+
+    .buttons-container {
+        bottom: 15px;
+        right: 15px;
+        gap: 8px;
+    }
+}

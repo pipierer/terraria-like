@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Terraria Clone</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="container">
+        <div id="game-container">
+            <canvas id="gameCanvas" width="1024" height="576"></canvas>
+            
+            <!-- Joystick Mobile Gauche (Mouvement) -->
+            <div id="left-joystick" class="joystick-container">
+                <div class="joystick-base">
+                    <div class="joystick-stick"></div>
+                </div>
+            </div>
+            
+            <!-- Boutons Mobile Droit -->
+            <div id="right-buttons" class="buttons-container">
+                <button id="btn-jump" class="action-button jump-btn">SAUTER</button>
+                <button id="btn-break" class="action-button break-btn">CASSER</button>
+                <button id="btn-place" class="action-button place-btn">PLACER</button>
+            </div>
+            
+            <!-- Indicateur tactile -->
+            <div id="touch-indicator" class="touch-indicator"></div>
+        </div>
+        
+        <div id="ui-panel">
+            <div id="inventory-panel">
+                <h3>Inventaire</h3>
+                <div id="inventory-slots"></div>
+                <div id="selected-item-info"></div>
+            </div>
+            
+            <div id="stats-panel">
+                <div class="stat">
+                    <label>Santé:</label>
+                    <div class="health-bar">
+                        <div id="health-fill"></div>
+                    </div>
+                    <span id="health-text">100/100</span>
+                </div>
+                
+                <div class="stat">
+                    <label>Mana:</label>
+                    <div class="mana-bar">
+                        <div id="mana-fill"></div>
+                    </div>
+                    <span id="mana-text">50/50</span>
+                </div>
+                
+                <div id="coords">
+                    <p>Position: <span id="coord-text">0, 0</span></p>
+                </div>
+            </div>
+            
+            <div id="controls-panel">
+                <h3>Contrôles</h3>
+                <p><strong>ZQSD</strong> - Déplacement</p>
+                <p><strong>Espace</strong> - Sauter</p>
+                <p><strong>Souris Gauche</strong> - Casser bloc</p>
+                <p><strong>Souris Droit</strong> - Placer bloc</p>
+                <p><strong>1-9</strong> - Sélectionner objet</p>
+                <p style="color: #ffeb3b; margin-top: 10px;"><strong>📱 Mobile:</strong></p>
+                <p>Joystick gauche pour bouger</p>
+                <p>Boutons droits pour actions</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="joystick.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
