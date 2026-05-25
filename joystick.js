@@ -1,4 +1,3 @@
-// ============= CLASSE JOYSTICK MOBILE =============
 class VirtualJoystick {
     constructor() {
         this.container = document.getElementById('left-joystick');
@@ -22,7 +21,6 @@ class VirtualJoystick {
     }
     
     detectMobileDevice() {
-        // Vérifier si c'est un appareil mobile ou tactile
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
         const isTouchDevice = () => {
             return (('ontouchstart' in window) ||
@@ -32,8 +30,6 @@ class VirtualJoystick {
         
         const showControls = isMobile || isTouchDevice() || window.innerWidth <= 1024;
         
-        console.log('Mobile detection:', { isMobile, isTouchDevice: isTouchDevice(), windowWidth: window.innerWidth, showControls });
-        
         if (showControls) {
             this.container.style.display = 'flex';
             document.getElementById('right-buttons').style.display = 'flex';
@@ -41,17 +37,14 @@ class VirtualJoystick {
     }
     
     setupEventListeners() {
-        // Touch events pour le joystick
         this.container.addEventListener('touchstart', (e) => this.handleTouchStart(e), { passive: false });
         document.addEventListener('touchmove', (e) => this.handleTouchMove(e), { passive: false });
         document.addEventListener('touchend', (e) => this.handleTouchEnd(e), { passive: false });
         
-        // Mouse fallback
         this.container.addEventListener('mousedown', (e) => this.handleMouseDown(e));
         document.addEventListener('mousemove', (e) => this.handleMouseMove(e));
         document.addEventListener('mouseup', (e) => this.handleMouseUp(e));
         
-        // Boutons d'action - Touch events
         document.getElementById('btn-jump').addEventListener('touchstart', (e) => this.handleActionButton(e, 'jump'), { passive: false });
         document.getElementById('btn-jump').addEventListener('touchend', (e) => this.handleActionButtonEnd(e, 'jump'), { passive: false });
         document.getElementById('btn-jump').addEventListener('click', () => this.triggerAction('jump'));
@@ -67,32 +60,23 @@ class VirtualJoystick {
     
     handleTouchStart(e) {
         if (this.isDragging) return;
-        
         const touch = e.touches[0];
         this.touchId = touch.identifier;
         this.isDragging = true;
-        
         const rect = this.container.getBoundingClientRect();
         this.baseX = rect.left + rect.width / 2;
         this.baseY = rect.top + rect.height / 2;
-        
         this.updateJoystickPosition(touch.clientX, touch.clientY);
         this.showTouchIndicator(touch.clientX, touch.clientY);
     }
     
     handleTouchMove(e) {
         if (!this.isDragging) return;
-        
         let touch = null;
         for (let t of e.touches) {
-            if (t.identifier === this.touchId) {
-                touch = t;
-                break;
-            }
+            if (t.identifier === this.touchId) { touch = t; break; }
         }
-        
         if (!touch) return;
-        
         this.updateJoystickPosition(touch.clientX, touch.clientY);
         this.showTouchIndicator(touch.clientX, touch.clientY);
     }
@@ -101,8 +85,7 @@ class VirtualJoystick {
         for (let t of e.changedTouches) {
             if (t.identifier === this.touchId) {
                 this.isDragging = false;
-                this.x = 0;
-                this.y = 0;
+                this.x = 0; this.y = 0;
                 this.updateStickPosition();
                 this.hideTouchIndicator();
                 break;
@@ -113,11 +96,9 @@ class VirtualJoystick {
     handleMouseDown(e) {
         if (this.isDragging) return;
         this.isDragging = true;
-        
         const rect = this.container.getBoundingClientRect();
         this.baseX = rect.left + rect.width / 2;
         this.baseY = rect.top + rect.height / 2;
-        
         this.updateJoystickPosition(e.clientX, e.clientY);
     }
     
@@ -129,8 +110,7 @@ class VirtualJoystick {
     handleMouseUp(e) {
         if (!this.isDragging) return;
         this.isDragging = false;
-        this.x = 0;
-        this.y = 0;
+        this.x = 0; this.y = 0;
         this.updateStickPosition();
     }
     
@@ -138,7 +118,6 @@ class VirtualJoystick {
         const dx = clientX - this.baseX;
         const dy = clientY - this.baseY;
         const distance = Math.sqrt(dx * dx + dy * dy);
-        
         if (distance > this.maxDistance) {
             this.x = (dx / distance) * this.maxDistance / this.maxDistance;
             this.y = (dy / distance) * this.maxDistance / this.maxDistance;
@@ -146,7 +125,6 @@ class VirtualJoystick {
             this.x = dx / this.maxDistance;
             this.y = dy / this.maxDistance;
         }
-        
         this.updateStickPosition();
     }
     
@@ -182,15 +160,10 @@ class VirtualJoystick {
     
     triggerAction(action) {
         if (!window.game) return;
-        
-        console.log('Action triggered:', action);
-        
         switch(action) {
             case 'jump':
                 window.game.mobileControls.jump = true;
-                setTimeout(() => {
-                    window.game.mobileControls.jump = false;
-                }, 100);
+                setTimeout(() => { window.game.mobileControls.jump = false; }, 100);
                 break;
             case 'break':
                 window.game.mobileControls.breakBlock = true;
@@ -212,7 +185,6 @@ class VirtualJoystick {
     }
 }
 
-// Attendre que le DOM soit prêt
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         window.virtualJoystick = new VirtualJoystick();

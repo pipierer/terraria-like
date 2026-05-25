@@ -1,25 +1,41 @@
 const TILE_SIZE = 16;
-const WORLD_WIDTH = 200;
-const WORLD_HEIGHT = 150;
+const WORLD_WIDTH = 256;
+const WORLD_HEIGHT = 256;
 const GRAVITY = 0.3;
 const MAX_FALL_SPEED = 10;
 const PLAYER_WIDTH = 16;
 const PLAYER_HEIGHT = 32;
 const JUMP_POWER = 8;
+const RENDER_DISTANCE = 12; // Chunks à rendre (optimisation)
 
 const BLOCK_TYPES = {
-    AIR: 0, DIRT: 1, STONE: 2, GRASS: 3, SAND: 4, WOOD: 5, LEAVES: 6, WOOD_CHEST: 7
+    AIR: 0, STONE: 1, DIRT: 2, GRASS: 3, SAND: 4, 
+    OAK_LOG: 5, OAK_LEAVES: 6, WATER: 7, LAVA: 8, 
+    COAL_ORE: 9, IRON_ORE: 10, GOLD_ORE: 11, DIAMOND_ORE: 12
 };
 
 const ITEM_TYPES = {
-    WOOD_PICKAXE: 'wood_pickaxe',
+    WOODEN_PICKAXE: 'wooden_pickaxe',
     STONE_PICKAXE: 'stone_pickaxe',
     IRON_PICKAXE: 'iron_pickaxe',
-    DIRT: 'dirt',
-    STONE: 'stone',
-    WOOD: 'wood',
-    LEAVES: 'leaves',
-    SAND: 'sand'
+    STONE: 'stone', DIRT: 'dirt', OAK_LOG: 'oak_log', 
+    OAK_LEAVES: 'oak_leaves', SAND: 'sand'
+};
+
+const BLOCK_COLORS = {
+    0: '#87CEEB',      // AIR (sky)
+    1: '#808080',      // STONE
+    2: '#8B4513',      // DIRT
+    3: '#228B22',      // GRASS
+    4: '#EDD5B1',      // SAND
+    5: '#A0522D',      // OAK_LOG
+    6: '#00AA00',      // OAK_LEAVES
+    7: '#0066CC',      // WATER
+    8: '#CC3300',      // LAVA
+    9: '#1a1a1a',      // COAL_ORE
+    10: '#CCCCCC',     // IRON_ORE
+    11: '#FFFF00',     // GOLD_ORE
+    12: '#00CCFF'      // DIAMOND_ORE
 };
 
 class Player {
@@ -31,26 +47,33 @@ class Player {
         this.velocityY = 0;
         this.velocityX = 0;
         this.isJumping = false;
-        this.health = 100;
-        this.maxHealth = 100;
-        this.mana = 50;
-        this.maxMana = 50;
-        this.inventory = new Array(45).fill(null);
-        this.selectedSlot = 0;
+        this.health = 10; // 20 points de vie = 10 cœurs
+        this.maxHealth = 10;
+        this.hunger = 10; // 20 points de faim = 10 barres
+        this.maxHunger = 10;
+        this.inventory = new Array(36).fill(null);
+        this.hotbar = new Array(9).fill(null);
+        this.selectedSlot = 4; // Milieu de la hotbar
+        this.gameMode = 'survival'; // survival ou creative
         
-        this.inventory[0] = { type: ITEM_TYPES.WOOD_PICKAXE, quantity: 1, durability: 100 };
-        this.inventory[1] = { type: ITEM_TYPES.WOOD, quantity: 10 };
+        // Objets initiaux
+        this.hotbar[4] = { type: ITEM_TYPES.WOODEN_PICKAXE, quantity: 1, durability: 60 };
+        this.hotbar[5] = { type: ITEM_TYPES.OAK_LOG, quantity: 64 };
+        this.hotbar[6] = { type: ITEM_TYPES.DIRT, quantity: 64 };
     }
 
     update(keys, world, mobileInput = null) {
         this.velocityX = 0;
         
-        if (keys['z'] || keys['Z']) this.velocityY = -JUMP_POWER;
-        if (keys['q'] || keys['Q']) this.velocityX = -5;
-        if (keys['d'] || keys['D']) this.velocityX = 5;
+        if (keys['z'] || keys['Z'] || keys['w'] || keys['W']) this.velocityX -= 5;
+        if (keys['s'] || keys['S']) this.velocityX += 5;
+        if (keys['q'] || keys['Q'] || keys['a'] || keys['A']) {
+            // Strafe would need different handling
+        }
+        if (keys[' ']) this.velocityY = -JUMP_POWER;
         
         if (mobileInput) {
-            if (mobileInput.x !== 0) this.velocityX = mobileInput.x * 5;
+            this.velocityX = mobileInput.x * 5;
             if (mobileInput.jump) this.velocityY = -JUMP_POWER;
         }
 
@@ -59,6 +82,11 @@ class Player {
         if (this.velocityY > MAX_FALL_SPEED) this.velocityY = MAX_FALL_SPEED;
         this.y += this.velocityY;
         this.collideWithWorld(world);
+        
+        // Hunger tick
+        if (Math.random() < 0.001) {
+            this.hunger = Math.max(0, this.hunger - 0.5);
+        }
     }
 
     collideWithWorld(world) {
@@ -69,7 +97,8 @@ class Player {
 
         for (let ty = tileY1; ty <= tileY2; ty++) {
             for (let tx = tileX1; tx <= tileX2; tx++) {
-                if (world.getTile(tx, ty) !== BLOCK_TYPES.AIR) {
+                const tile = world.getTile(tx, ty);
+                if (tile !== BLOCK_TYPES.AIR && tile !== BLOCK_TYPES.WATER) {
                     if (this.velocityY > 0) {
                         this.y = ty * TILE_SIZE - this.height;
                         this.velocityY = 0;
@@ -84,10 +113,7 @@ class Player {
 
         if (this.x < 0) this.x = 0;
         if (this.x + this.width > WORLD_WIDTH * TILE_SIZE) this.x = WORLD_WIDTH * TILE_SIZE - this.width;
-        if (this.y > WORLD_HEIGHT * TILE_SIZE) {
-            this.takeDamage(10);
-            this.y = 0;
-        }
+        if (this.y > WORLD_HEIGHT * TILE_SIZE) this.takeDamage(4);
     }
 
     takeDamage(amount) {
@@ -95,19 +121,27 @@ class Player {
         if (this.health <= 0) this.health = 0;
     }
 
-    heal(amount) {
-        this.health += amount;
-        if (this.health > this.maxHealth) this.health = this.maxHealth;
-    }
-
     addItem(itemType, quantity = 1) {
-        for (let i = 0; i < this.inventory.length; i++) {
-            if (this.inventory[i] === null) {
-                this.inventory[i] = { type: itemType, quantity: quantity };
+        // Hotbar first
+        for (let i = 0; i < this.hotbar.length; i++) {
+            if (this.hotbar[i] === null) {
+                this.hotbar[i] = { type: itemType, quantity: Math.min(64, quantity) };
+                if (quantity > 64) this.addItem(itemType, quantity - 64);
                 return true;
             }
-            if (this.inventory[i] && this.inventory[i].type === itemType) {
-                this.inventory[i].quantity += quantity;
+            if (this.hotbar[i] && this.hotbar[i].type === itemType && this.hotbar[i].quantity < 64) {
+                const space = 64 - this.hotbar[i].quantity;
+                const add = Math.min(space, quantity);
+                this.hotbar[i].quantity += add;
+                if (quantity > add) this.addItem(itemType, quantity - add);
+                return true;
+            }
+        }
+        // Then inventory
+        for (let i = 0; i < this.inventory.length; i++) {
+            if (this.inventory[i] === null) {
+                this.inventory[i] = { type: itemType, quantity: Math.min(64, quantity) };
+                if (quantity > 64) this.addItem(itemType, quantity - 64);
                 return true;
             }
         }
@@ -115,22 +149,25 @@ class Player {
     }
 
     getSelectedItem() {
-        return this.inventory[this.selectedSlot];
+        return this.hotbar[this.selectedSlot];
     }
 
     draw(ctx, cameraX, cameraY) {
         const screenX = this.x - cameraX;
         const screenY = this.y - cameraY;
 
-        ctx.fillStyle = '#ff9900';
-        ctx.fillRect(screenX + 2, screenY, this.width - 4, this.height - 10);
-
-        ctx.fillStyle = '#ffcc99';
-        ctx.fillRect(screenX + 4, screenY - 8, this.width - 8, 8);
-
-        ctx.fillStyle = '#000';
-        ctx.fillRect(screenX + 7, screenY - 6, 2, 2);
-        ctx.fillRect(screenX + this.width - 9, screenY - 6, 2, 2);
+        // Steve head
+        ctx.fillStyle = '#FFCC99';
+        ctx.fillRect(screenX + 4, screenY - 2, 8, 8);
+        
+        // Steve body
+        ctx.fillStyle = '#FF6B35';
+        ctx.fillRect(screenX + 4, screenY + 6, 8, 8);
+        
+        // Legs
+        ctx.fillStyle = '#1E3A8A';
+        ctx.fillRect(screenX + 4, screenY + 14, 4, 8);
+        ctx.fillRect(screenX + 8, screenY + 14, 4, 8);
     }
 }
 
@@ -144,43 +181,56 @@ class World {
     }
 
     generateWorld() {
+        // Terrain principal
         for (let x = 0; x < WORLD_WIDTH; x++) {
-            const baseHeight = 60 + Math.sin(x * 0.05) * 10 + Math.random() * 5;
+            const baseHeight = 100 + Math.sin(x * 0.02) * 20 + Math.random() * 10;
+            
             for (let y = 0; y < WORLD_HEIGHT; y++) {
                 if (y >= baseHeight) {
                     if (y === Math.floor(baseHeight)) {
                         this.tiles[y][x] = BLOCK_TYPES.GRASS;
-                    } else if (y < baseHeight + 5) {
+                    } else if (y < baseHeight + 3) {
                         this.tiles[y][x] = BLOCK_TYPES.DIRT;
+                    } else if (y < baseHeight + 50) {
+                        this.tiles[y][x] = Math.random() > 0.85 ? BLOCK_TYPES.STONE : BLOCK_TYPES.DIRT;
                     } else {
-                        this.tiles[y][x] = Math.random() > 0.7 ? BLOCK_TYPES.STONE : BLOCK_TYPES.DIRT;
+                        // Minerais en profondeur
+                        const rand = Math.random();
+                        if (rand > 0.98) this.tiles[y][x] = BLOCK_TYPES.COAL_ORE;
+                        else if (rand > 0.995) this.tiles[y][x] = BLOCK_TYPES.IRON_ORE;
+                        else if (rand > 0.999) this.tiles[y][x] = BLOCK_TYPES.GOLD_ORE;
+                        else if (rand > 0.9999) this.tiles[y][x] = BLOCK_TYPES.DIAMOND_ORE;
+                        else this.tiles[y][x] = BLOCK_TYPES.STONE;
                     }
                 }
             }
         }
 
-        for (let i = 0; i < 30; i++) {
+        // Arbres
+        for (let i = 0; i < 50; i++) {
             const treeX = Math.floor(Math.random() * WORLD_WIDTH);
             let treeY = 0;
             for (let y = 0; y < WORLD_HEIGHT; y++) {
-                if (this.tiles[y][treeX] !== BLOCK_TYPES.AIR) {
+                if (this.tiles[y][treeX] === BLOCK_TYPES.GRASS) {
                     treeY = y - 1;
                     break;
                 }
             }
 
-            if (treeY > 0 && treeY < WORLD_HEIGHT - 8) {
-                for (let i = 0; i < 6; i++) {
-                    this.tiles[treeY - i][treeX] = BLOCK_TYPES.WOOD;
+            if (treeY > 10 && treeY < WORLD_HEIGHT - 15) {
+                // Tronc
+                for (let i = 0; i < 8; i++) {
+                    this.tiles[treeY - i][treeX] = BLOCK_TYPES.OAK_LOG;
                 }
 
-                for (let dy = -3; dy <= 2; dy++) {
-                    for (let dx = -2; dx <= 2; dx++) {
+                // Feuilles
+                for (let dy = -4; dy <= 3; dy++) {
+                    for (let dx = -3; dx <= 3; dx++) {
                         const y = treeY - 6 + dy;
                         const x = treeX + dx;
                         if (y >= 0 && y < WORLD_HEIGHT && x >= 0 && x < WORLD_WIDTH) {
-                            if (Math.random() > 0.2) {
-                                this.tiles[y][x] = BLOCK_TYPES.LEAVES;
+                            if (Math.random() > 0.3) {
+                                this.tiles[y][x] = BLOCK_TYPES.OAK_LEAVES;
                             }
                         }
                     }
@@ -203,13 +253,17 @@ class World {
         if (blockType !== BLOCK_TYPES.AIR) {
             this.setTile(x, y, BLOCK_TYPES.AIR);
             
-            switch (blockType) {
-                case BLOCK_TYPES.DIRT: player.addItem(ITEM_TYPES.DIRT, 1); break;
-                case BLOCK_TYPES.STONE: player.addItem(ITEM_TYPES.STONE, 1); break;
-                case BLOCK_TYPES.WOOD: player.addItem(ITEM_TYPES.WOOD, 1); break;
-                case BLOCK_TYPES.LEAVES: if (Math.random() > 0.8) player.addItem(ITEM_TYPES.LEAVES, 1); break;
-                case BLOCK_TYPES.SAND: player.addItem(ITEM_TYPES.SAND, 1); break;
-                case BLOCK_TYPES.GRASS: player.addItem(ITEM_TYPES.DIRT, 1); break;
+            const drops = {
+                1: ITEM_TYPES.STONE,
+                2: ITEM_TYPES.DIRT,
+                3: ITEM_TYPES.DIRT,
+                4: ITEM_TYPES.SAND,
+                5: ITEM_TYPES.OAK_LOG,
+                6: ITEM_TYPES.OAK_LEAVES
+            };
+            
+            if (drops[blockType]) {
+                player.addItem(drops[blockType], 1);
             }
         }
     }
@@ -223,38 +277,26 @@ class World {
     }
 
     draw(ctx, cameraX, cameraY, width, height) {
-        const startX = Math.floor(cameraX / TILE_SIZE);
-        const startY = Math.floor(cameraY / TILE_SIZE);
-        const endX = startX + Math.ceil(width / TILE_SIZE) + 1;
-        const endY = startY + Math.ceil(height / TILE_SIZE) + 1;
+        const startX = Math.max(0, Math.floor(cameraX / TILE_SIZE) - 1);
+        const startY = Math.max(0, Math.floor(cameraY / TILE_SIZE) - 1);
+        const endX = Math.min(WORLD_WIDTH, startX + Math.ceil(width / TILE_SIZE) + 2);
+        const endY = Math.min(WORLD_HEIGHT, startY + Math.ceil(height / TILE_SIZE) + 2);
 
         for (let y = startY; y < endY; y++) {
             for (let x = startX; x < endX; x++) {
-                const tileType = this.getTile(x, y);
+                const tileType = this.tiles[y][x];
                 if (tileType !== BLOCK_TYPES.AIR) {
                     const screenX = x * TILE_SIZE - cameraX;
                     const screenY = y * TILE_SIZE - cameraY;
 
-                    ctx.fillStyle = this.getTileColor(tileType);
+                    ctx.fillStyle = BLOCK_COLORS[tileType] || '#808080';
                     ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
 
-                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
-                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+                    ctx.lineWidth = 0.5;
                     ctx.strokeRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
                 }
             }
-        }
-    }
-
-    getTileColor(type) {
-        switch (type) {
-            case BLOCK_TYPES.DIRT: return '#8B4513';
-            case BLOCK_TYPES.STONE: return '#808080';
-            case BLOCK_TYPES.GRASS: return '#228B22';
-            case BLOCK_TYPES.SAND: return '#EDD5B1';
-            case BLOCK_TYPES.WOOD: return '#A0522D';
-            case BLOCK_TYPES.LEAVES: return '#228B22';
-            default: return '#87CEEB';
         }
     }
 }
@@ -263,6 +305,8 @@ class Game {
     constructor() {
         this.canvas = document.getElementById('gameCanvas');
         this.ctx = this.canvas.getContext('2d');
+        this.ctx.imageSmoothingEnabled = false; // Pixel parfait
+        
         this.world = new World();
         this.player = new Player(WORLD_WIDTH * TILE_SIZE / 2, 100);
         this.keys = {};
@@ -270,16 +314,15 @@ class Game {
         this.mouseY = 0;
         this.isMouseDown = false;
         this.isRightMouseDown = false;
-        this.selectedInventorySlot = 0;
         
         this.mobileControls = { jump: false, breakBlock: false, placeBlock: false };
         this.lastBreakTime = 0;
-        this.breakCooldown = 50;
-
+        this.breakCooldown = 150; // Plus lent pour Minecraft
+        this.lastPlaceTime = 0;
+        this.placeCooldown = 200;
+        
         this.setupEventListeners();
         this.gameLoop();
-        
-        console.log('Game initialized');
     }
 
     setupEventListeners() {
@@ -304,14 +347,15 @@ class Game {
 
         this.canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); });
 
-        window.addEventListener('keydown', (e) => {
-            const num = parseInt(e.key);
-            if (num >= 1 && num <= 9) {
-                this.selectedInventorySlot = num - 1;
-                this.player.selectedSlot = num - 1;
-                this.updateInventoryUI();
-            }
-        });
+        // Hotbar selection
+        for (let i = 1; i <= 9; i++) {
+            window.addEventListener('keydown', (e) => {
+                if (e.key === i.toString()) {
+                    this.player.selectedSlot = i - 1;
+                    this.updateHotbar();
+                }
+            });
+        }
     }
 
     update() {
@@ -326,16 +370,8 @@ class Game {
 
         this.player.update(this.keys, this.world, mobileInput);
 
-        if (this.isMouseDown || this.mobileControls.breakBlock) {
-            this.handleBreakBlock();
-        }
-        if (this.isRightMouseDown || this.mobileControls.placeBlock) {
-            this.handlePlaceBlock();
-        }
-
-        if (this.player.mana < this.player.maxMana) {
-            this.player.mana += 0.2;
-        }
+        if (this.isMouseDown || this.mobileControls.breakBlock) this.handleBreakBlock();
+        if (this.isRightMouseDown || this.mobileControls.placeBlock) this.handlePlaceBlock();
     }
 
     handleBreakBlock() {
@@ -345,15 +381,11 @@ class Game {
         const cameraX = this.player.x + PLAYER_WIDTH / 2 - this.canvas.width / 2;
         const cameraY = this.player.y + PLAYER_HEIGHT / 2 - this.canvas.height / 2;
 
-        // Pour mobile, casser au centre de l'écran
         let worldX, worldY;
-        
         if (this.mobileControls.breakBlock) {
-            // Mobile - casser au centre
             worldX = this.canvas.width / 2 + cameraX;
             worldY = this.canvas.height / 2 + cameraY;
         } else {
-            // Desktop - casser à la souris
             worldX = this.mouseX + cameraX;
             worldY = this.mouseY + cameraY;
         }
@@ -368,34 +400,38 @@ class Game {
     }
 
     handlePlaceBlock() {
+        const now = Date.now();
+        if (now - this.lastPlaceTime < this.placeCooldown) return;
+
         const cameraX = this.player.x + PLAYER_WIDTH / 2 - this.canvas.width / 2;
         const cameraY = this.player.y + PLAYER_HEIGHT / 2 - this.canvas.height / 2;
 
         let worldX, worldY;
-        
         if (this.mobileControls.placeBlock) {
-            // Mobile - placer au centre
             worldX = this.canvas.width / 2 + cameraX;
             worldY = this.canvas.height / 2 + cameraY;
         } else {
-            // Desktop - placer à la souris
             worldX = this.mouseX + cameraX;
             worldY = this.mouseY + cameraY;
         }
 
         const tileX = Math.floor(worldX / TILE_SIZE);
         const tileY = Math.floor(worldY / TILE_SIZE);
-
         const selectedItem = this.player.getSelectedItem();
-        if (selectedItem && selectedItem.type === ITEM_TYPES.WOOD) {
-            if (this.world.placeBlock(tileX, tileY, BLOCK_TYPES.WOOD)) {
+        
+        if (selectedItem) {
+            const blockMapping = {
+                'oak_log': BLOCK_TYPES.OAK_LOG,
+                'dirt': BLOCK_TYPES.DIRT,
+                'sand': BLOCK_TYPES.SAND
+            };
+            
+            const blockType = blockMapping[selectedItem.type];
+            if (blockType && this.world.placeBlock(tileX, tileY, blockType)) {
                 selectedItem.quantity--;
-                if (selectedItem.quantity <= 0) this.player.inventory[this.player.selectedSlot] = null;
-            }
-        } else if (selectedItem && selectedItem.type === ITEM_TYPES.DIRT) {
-            if (this.world.placeBlock(tileX, tileY, BLOCK_TYPES.DIRT)) {
-                selectedItem.quantity--;
-                if (selectedItem.quantity <= 0) this.player.inventory[this.player.selectedSlot] = null;
+                if (selectedItem.quantity <= 0) this.player.hotbar[this.player.selectedSlot] = null;
+                this.lastPlaceTime = now;
+                this.updateHotbar();
             }
         }
     }
@@ -410,93 +446,42 @@ class Game {
         this.world.draw(this.ctx, cameraX, cameraY, this.canvas.width, this.canvas.height);
         this.player.draw(this.ctx, cameraX, cameraY);
 
-        if (this.isMouseDown) this.drawBreakIndicator(cameraX, cameraY);
-        if (this.isRightMouseDown) this.drawPlaceIndicator(cameraX, cameraY);
-
-        this.updateUI();
+        this.updateHUD();
     }
 
-    drawBreakIndicator(cameraX, cameraY) {
-        const worldX = this.mouseX + cameraX;
-        const worldY = this.mouseY + cameraY;
-        const tileX = Math.floor(worldX / TILE_SIZE);
-        const tileY = Math.floor(worldY / TILE_SIZE);
-
-        const screenX = tileX * TILE_SIZE - cameraX;
-        const screenY = tileY * TILE_SIZE - cameraY;
-
-        this.ctx.strokeStyle = '#ff0000';
-        this.ctx.lineWidth = 2;
-        this.ctx.globalAlpha = 0.7;
-        this.ctx.strokeRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
-        this.ctx.globalAlpha = 1;
-    }
-
-    drawPlaceIndicator(cameraX, cameraY) {
-        const worldX = this.mouseX + cameraX;
-        const worldY = this.mouseY + cameraY;
-        const tileX = Math.floor(worldX / TILE_SIZE);
-        const tileY = Math.floor(worldY / TILE_SIZE);
-
-        const screenX = tileX * TILE_SIZE - cameraX;
-        const screenY = tileY * TILE_SIZE - cameraY;
-
-        this.ctx.strokeStyle = '#00ff00';
-        this.ctx.lineWidth = 2;
-        this.ctx.globalAlpha = 0.7;
-        this.ctx.strokeRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
-        this.ctx.globalAlpha = 1;
-    }
-
-    updateUI() {
-        const healthPercent = (this.player.health / this.player.maxHealth) * 100;
-        document.getElementById('health-fill').style.width = healthPercent + '%';
-        document.getElementById('health-text').textContent = `${Math.floor(this.player.health)}/${this.player.maxHealth}`;
-
-        const manaPercent = (this.player.mana / this.player.maxMana) * 100;
-        document.getElementById('mana-fill').style.width = manaPercent + '%';
-        document.getElementById('mana-text').textContent = `${Math.floor(this.player.mana)}/${this.player.maxMana}`;
-
-        const tileX = Math.floor(this.player.x / TILE_SIZE);
-        const tileY = Math.floor(this.player.y / TILE_SIZE);
-        document.getElementById('coord-text').textContent = `${tileX}, ${tileY}`;
-
-        this.updateInventoryUI();
-    }
-
-    updateInventoryUI() {
-        let slotsHTML = '';
+    updateHotbar() {
         for (let i = 0; i < 9; i++) {
-            const item = this.player.inventory[i];
-            let slotClass = 'inventory-slot';
-            let slotContent = i + 1;
-
-            if (i === this.selectedInventorySlot) slotClass += ' selected';
-            if (item) {
-                slotClass += ' filled';
-                slotContent = item.quantity > 1 ? item.quantity : '✓';
+            const slot = document.getElementById(`slot-${i}`);
+            const item = this.player.hotbar[i];
+            
+            if (slot) {
+                if (i === this.player.selectedSlot) {
+                    slot.classList.add('selected');
+                } else {
+                    slot.classList.remove('selected');
+                }
+                
+                slot.innerHTML = item ? `<span style="font-size:6px">${item.quantity}</span>` : '';
             }
-
-            slotsHTML += `<div class="${slotClass}" onclick="game.selectSlot(${i})">${slotContent}</div>`;
         }
-
-        const elem = document.getElementById('inventory-slots');
-        if (elem) elem.innerHTML = slotsHTML;
-
-        const selectedItem = this.player.getSelectedItem();
-        let itemInfo = 'Aucun objet';
-        if (selectedItem) {
-            itemInfo = `<strong>${selectedItem.type}</strong><br>Quantité: ${selectedItem.quantity}`;
-            if (selectedItem.durability) itemInfo += `<br>Durabilité: ${selectedItem.durability}`;
-        }
-        const elem2 = document.getElementById('selected-item-info');
-        if (elem2) elem2.innerHTML = itemInfo;
     }
 
-    selectSlot(slot) {
-        this.selectedInventorySlot = slot;
-        this.player.selectedSlot = slot;
-        this.updateInventoryUI();
+    updateHUD() {
+        // Health hearts
+        let healthHTML = '';
+        for (let i = 0; i < this.player.maxHealth; i++) {
+            healthHTML += i < this.player.health ? '❤️' : '🖤';
+        }
+        document.getElementById('health-hearts').innerHTML = healthHTML;
+        
+        // Hunger shanks
+        let hungerHTML = '';
+        for (let i = 0; i < this.player.maxHunger; i++) {
+            hungerHTML += i < this.player.hunger ? '🍗' : '☐';
+        }
+        document.getElementById('hunger-shanks').innerHTML = hungerHTML;
+        
+        this.updateHotbar();
     }
 
     gameLoop() {
